@@ -1,0 +1,31 @@
+.container {
+    padding: 0.5rem;
+    height: 100vh;
+
+    .index,
+    .measurements {
+        display: grid;
+        align-items: center;
+        margin: 0.5rem 0;
+
+        grid-template-columns: 1fr 2fr;
+        gap: 1rem;
+
+        .label {
+        }
+
+        .content {
+            width: 100%;
+        }
+    }
+
+    .measurements {
+        align-items: start;
+
+        .content-list {
+            display: grid;
+
+            gap: 0.5rem;
+        }
+    }
+}
