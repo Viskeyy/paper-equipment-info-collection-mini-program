@@ -1,8 +1,13 @@
-.container {
-    padding: 0.5rem;
-    height: 100vh;
+page {
+    box-sizing: border-box;
+    padding: 1rem;
+}
 
-    .index,
+.container {
+    box-sizing: border-box;
+    min-height: 100vh;
+
+    .item,
     .measurements {
         display: grid;
         align-items: center;
@@ -10,9 +15,6 @@
 
         grid-template-columns: 1fr 2fr;
         gap: 1rem;
-
-        .label {
-        }
 
         .content {
             width: 100%;
@@ -27,5 +29,9 @@
 
             gap: 0.5rem;
         }
+    }
+
+    .submit-button {
+        margin-top: 2rem;
     }
 }

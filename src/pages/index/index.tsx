@@ -1,136 +1,218 @@
-import { View, Text, Form, Input, Picker } from "@tarojs/components";
+import { View, Text, Form, Input, Picker, Button } from "@tarojs/components";
+import Taro from "@tarojs/taro";
 import { useState } from "react";
 import "./index.scss";
 
 type FormValues = Record<string, string | number | undefined>;
 type FormattedFormValues = Record<string, string | number | number[] | undefined>;
+type FormSubmitEvent = {
+    detail: {
+        value?: FormValues;
+    };
+};
+type DeviceType = "diaper" | "sanitary";
+type Option<Value extends string = string> = {
+    label: string;
+    value: Value;
+};
 
-const MeasurementComponent = ({ field, title }: { field: string; title: string }) => (
-    <View className="measurements">
-        <Text>{title}</Text>
-        <View className="content-list">
-            <Input name={`${field}_1`} className="content" type="digit" placeholder="请输入试样一" />
-            <Input name={`${field}_2`} className="content" type="digit" placeholder="请输入试样二" />
-            <Input name={`${field}_3`} className="content" type="digit" placeholder="请输入试样三" />
-            <Input name={`${field}_4`} className="content" type="digit" placeholder="请输入试样四" />
-            <Input name={`${field}_5`} className="content" type="digit" placeholder="请输入试样五" />
+const DEVICE_TYPE_OPTIONS: Option<DeviceType>[] = [
+    { label: "纸尿裤设备", value: "diaper" },
+    { label: "卫生巾设备", value: "sanitary" },
+];
+
+const DEVICE_MODEL_OPTIONS_BY_TYPE: Record<DeviceType, Option[]> = {
+    diaper: [
+        { label: "T025A", value: "T025A" },
+        { label: "T025B", value: "T025B" },
+    ],
+    sanitary: [
+        { label: "T017B", value: "T017B" },
+        { label: "T017C", value: "T017C" },
+    ],
+};
+
+const PLACEHOLDER_DATE = "请选择打印日期";
+const PLACEHOLDER_TIME = "请选择打印时间";
+const PLACEHOLDER_DEVICE_TYPE = "请选择设备类型";
+const PLACEHOLDER_DEVICE_MODEL = "请选择设备型号";
+
+const DEFAULT_METADATA = {
+    source_ip: "127.0.0.1",
+    project_name: "default",
+    laboratory: "第一实验室",
+    tester: "测试员一",
+};
+
+type MeasurementComponentProps = {
+    field: string;
+    title: string;
+};
+
+function MeasurementComponent({ field, title }: MeasurementComponentProps) {
+    return (
+        <View className="measurements">
+            <Text>{title}</Text>
+            <View className="content-list">
+                <Input name={`${field}_1`} className="content" type="digit" placeholder="请输入试样一" />
+                <Input name={`${field}_2`} className="content" type="digit" placeholder="请输入试样二" />
+                <Input name={`${field}_3`} className="content" type="digit" placeholder="请输入试样三" />
+                <Input name={`${field}_4`} className="content" type="digit" placeholder="请输入试样四" />
+                <Input name={`${field}_5`} className="content" type="digit" placeholder="请输入试样五" />
+            </View>
         </View>
-    </View>
-);
+    );
+}
+
+function getDeviceTypeValue(
+    formDeviceType: string | number | undefined,
+    currentDeviceType: DeviceType | undefined,
+): DeviceType | undefined {
+    if (formDeviceType === undefined) {
+        return currentDeviceType;
+    }
+    return DEVICE_TYPE_OPTIONS[Number(formDeviceType)]?.value;
+}
+
+function getDeviceModelValue(
+    formDeviceModel: string | number | undefined,
+    currentDeviceModelIndex: number | undefined,
+    deviceType: DeviceType | undefined,
+): string | undefined {
+    if (!deviceType) {
+        return undefined;
+    }
+
+    const modelOptions = DEVICE_MODEL_OPTIONS_BY_TYPE[deviceType];
+    const modelIndex = formDeviceModel === undefined ? currentDeviceModelIndex : Number(formDeviceModel);
+
+    if (typeof modelIndex !== "number") {
+        return undefined;
+    }
+
+    return modelOptions[modelIndex]?.value;
+}
+
+function getSamplingTimestamp(date: string, time: string): string | undefined {
+    const hasValidDate = date !== PLACEHOLDER_DATE;
+    const hasValidTime = time !== PLACEHOLDER_TIME;
+
+    if (hasValidDate && hasValidTime) {
+        return `${date}T${time}:00`;
+    }
+
+    return undefined;
+}
+
+function collectMeasurementSamples(values: FormValues, field: string): number[] {
+    return Array.from({ length: 5 }, (_, index) => {
+        const sampleKey = `${field}_${index + 1}`;
+        return Number(values[sampleKey] || 0);
+    });
+}
+
+function removeMeasurementFields(payload: FormattedFormValues, field: string): void {
+    for (let i = 1; i <= 5; i++) {
+        delete payload[`${field}_${i}`];
+    }
+}
 
 export default function Index() {
     const [deviceTypeIndex, setDeviceTypeIndex] = useState<number>();
     const [deviceModelIndex, setDeviceModelIndex] = useState<number>();
-    const [samplingDate, setSamplingDate] = useState("请选择打印日期");
-    const [samplingTime, setSamplingTime] = useState("请选择打印时间");
+    const [samplingDate, setSamplingDate] = useState(PLACEHOLDER_DATE);
+    const [samplingTime, setSamplingTime] = useState(PLACEHOLDER_TIME);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const deviceTypesOptions = [
-        { label: "纸尿裤设备", value: "diaper" },
-        { label: "卫生巾设备", value: "sanitary" },
-    ];
-    const diaperDeviceModelOptions = [
-        { label: "T025A", value: "T025A" },
-        { label: "T025B", value: "T025B" },
-    ];
-    const sanitaryDeviceModelOptions = [
-        { label: "T017B", value: "T017B" },
-        { label: "T017C", value: "T017C" },
-    ];
-
-    const formatFormValues = (values: FormValues) => {
-        const measurementFields: string[] = [
+    function formatFormValues(values: FormValues): FormattedFormValues {
+        const baseMeasurementFields = [
             "first_absorption_time_samples",
             "second_absorption_time_samples",
             "back_seepage_samples",
         ];
 
-        const selectedDeviceTypeValue =
-            values.device_type === undefined
-                ? selectedDeviceType
-                : deviceTypesOptions[Number(values.device_type)]?.value;
+        const selectedDeviceType =
+            typeof deviceTypeIndex === "number" ? DEVICE_TYPE_OPTIONS[deviceTypeIndex]?.value : undefined;
 
-        if (selectedDeviceTypeValue === "diaper") {
+        const deviceTypeValue = getDeviceTypeValue(values.device_type, selectedDeviceType);
+        const deviceModelValue = getDeviceModelValue(values.device_model, deviceModelIndex, deviceTypeValue);
+
+        const finalSamplingDate = values.sampling_date ? String(values.sampling_date) : samplingDate;
+        const finalSamplingTime = values.sampling_time ? String(values.sampling_time) : samplingTime;
+
+        const measurementFields = [...baseMeasurementFields];
+        if (deviceTypeValue === "diaper") {
             measurementFields.push("third_absorption_time_samples", "permeation_samples");
-        }
-
-        let currentDeviceModelOptions: { label: string; value: string }[] = [];
-
-        if (selectedDeviceTypeValue === "diaper") {
-            currentDeviceModelOptions = diaperDeviceModelOptions;
-        }
-
-        if (selectedDeviceTypeValue === "sanitary") {
-            currentDeviceModelOptions = sanitaryDeviceModelOptions;
-        }
-
-        let selectedDeviceModelValue: string | undefined;
-
-        if (values.device_model === undefined) {
-            if (typeof deviceModelIndex === "number") {
-                selectedDeviceModelValue = currentDeviceModelOptions[deviceModelIndex]?.value;
-            }
-        } else {
-            selectedDeviceModelValue = currentDeviceModelOptions[Number(values.device_model)]?.value;
         }
 
         const payload: FormattedFormValues = {
             ...values,
-            device_type: selectedDeviceTypeValue,
-            device_model: selectedDeviceModelValue,
-            sampling_at:
-                samplingDate !== "请选择打印日期" && samplingTime !== "请选择打印时间"
-                    ? `${samplingDate}T${samplingTime}:00`
-                    : undefined,
+            device_type: deviceTypeValue,
+            device_model: deviceModelValue,
+            sampling_at: getSamplingTimestamp(finalSamplingDate, finalSamplingTime),
         };
 
         measurementFields.forEach((field) => {
-            payload[field] = Array.from({ length: 5 }, (_, index) => Number(values[`${field}_${index + 1}`] || 0));
-
-            Array.from({ length: 5 }, (_, index) => {
-                delete payload[`${field}_${index + 1}`];
-                return null;
-            });
+            payload[field] = collectMeasurementSamples(values, field);
+            removeMeasurementFields(payload, field);
         });
 
         return payload;
-    };
+    }
+
+    async function handleSubmit(event: FormSubmitEvent): Promise<void> {
+        if (isSubmitting) return;
+        const payload = formatFormValues(event.detail.value ?? {});
+        setIsSubmitting(true);
+        Taro.showLoading({ title: "保存中", mask: true });
+        try {
+            const response = await Taro.request({
+                url: "https://zaozhi-data-api.iot.fit/ingest",
+                method: "POST",
+                header: {
+                    "content-type": "application/json",
+                },
+                data: {
+                    data: payload,
+                    ...DEFAULT_METADATA,
+                },
+            });
+            if (!response.data.ok) throw new Error("请求失败");
+            Taro.showToast({ title: "保存成功", icon: "success" });
+        } catch (error) {
+            console.error("提交失败", error);
+            Taro.showToast({ title: "保存失败", icon: "error" });
+        } finally {
+            Taro.hideLoading({ noConflict: true });
+            setIsSubmitting(false);
+        }
+    }
 
     const selectedDeviceType =
-        typeof deviceTypeIndex === "number" ? deviceTypesOptions[deviceTypeIndex]?.value : undefined;
+        typeof deviceTypeIndex === "number" ? DEVICE_TYPE_OPTIONS[deviceTypeIndex]?.value : undefined;
 
-    let deviceModelOptions: { label: string; value: string }[] = [];
-
-    if (selectedDeviceType === "diaper") {
-        deviceModelOptions = diaperDeviceModelOptions;
-    }
-
-    if (selectedDeviceType === "sanitary") {
-        deviceModelOptions = sanitaryDeviceModelOptions;
-    }
+    const deviceModelOptions = selectedDeviceType ? DEVICE_MODEL_OPTIONS_BY_TYPE[selectedDeviceType] : [];
 
     const selectedDeviceTypeLabel =
-        typeof deviceTypeIndex === "number" ? deviceTypesOptions[deviceTypeIndex]?.label : "请选择设备类型";
+        typeof deviceTypeIndex === "number"
+            ? (DEVICE_TYPE_OPTIONS[deviceTypeIndex]?.label ?? PLACEHOLDER_DEVICE_TYPE)
+            : PLACEHOLDER_DEVICE_TYPE;
 
     const selectedDeviceModelLabel =
-        typeof deviceModelIndex === "number" ? deviceModelOptions[deviceModelIndex]?.label : "请选择设备型号";
-
-    console.log(
-        formatFormValues({
-            device_type: deviceTypeIndex,
-            device_model: deviceModelIndex,
-        }),
-    );
+        typeof deviceModelIndex === "number"
+            ? (deviceModelOptions[deviceModelIndex]?.label ?? PLACEHOLDER_DEVICE_MODEL)
+            : PLACEHOLDER_DEVICE_MODEL;
 
     return (
         <View className="container">
-            <Form>
-                <View className="index">
+            <Form onSubmit={handleSubmit}>
+                <View className="item">
                     <Text className="label">设备类型</Text>
                     <Picker
                         name="device_type"
                         className="content"
                         mode="selector"
-                        range={deviceTypesOptions}
+                        range={DEVICE_TYPE_OPTIONS}
                         rangeKey="label"
                         value={deviceTypeIndex}
                         onChange={(e) => {
@@ -141,7 +223,7 @@ export default function Index() {
                         <View className="picker">{selectedDeviceTypeLabel}</View>
                     </Picker>
                 </View>
-                <View className="index">
+                <View className="item">
                     <Text className="label">设备型号</Text>
                     <Picker
                         name="device_model"
@@ -158,23 +240,23 @@ export default function Index() {
                         <View className="picker">{selectedDeviceModelLabel}</View>
                     </Picker>
                 </View>
-                <View className="index">
+                <View className="item">
                     <Text className="label">设备 ID</Text>
                     <Input name="device_id" className="content" type="text" placeholder="请输入设备 ID" />
                 </View>
-                <View className="index">
+                <View className="item">
                     <Text className="label">样品编号</Text>
                     <Input name="sample_number" className="content" type="text" placeholder="请输入样品编号" />
                 </View>
-                <View className="index">
+                <View className="item">
                     <Text className="label">加液次数</Text>
                     <Input name="times_of_add_liquid" className="content" type="number" placeholder="请输入加液次数" />
                 </View>
-                <View className="index">
+                <View className="item">
                     <Text className="label">加液量</Text>
                     <Input name="amount_of_liquid" className="content" type="digit" placeholder="请输入加液量" />
                 </View>
-                <View className="index">
+                <View className="item">
                     <Text className="label">保压时间</Text>
                     <Input name="holding_time" className="content" type="digit" placeholder="请输入保压时间" />
                 </View>
@@ -189,13 +271,13 @@ export default function Index() {
                 )}
                 <MeasurementComponent field="back_seepage_samples" title="回渗量" />
 
-                <View className="index">
+                <View className="item">
                     <Text className="label">打印日期</Text>
                     <Picker
                         name="sampling_date"
                         className="content"
                         mode="date"
-                        value={samplingDate === "请选择打印日期" ? "2026-05-26" : samplingDate}
+                        value={samplingDate === PLACEHOLDER_DATE ? "2026-05-26" : samplingDate}
                         onChange={(e) => {
                             setSamplingDate(e.detail.value);
                         }}
@@ -204,13 +286,13 @@ export default function Index() {
                     </Picker>
                 </View>
 
-                <View className="index">
+                <View className="item">
                     <Text className="label">打印时间</Text>
                     <Picker
                         name="sampling_time"
                         className="content"
                         mode="time"
-                        value={samplingTime === "请选择打印时间" ? "00:00" : samplingTime}
+                        value={samplingTime === PLACEHOLDER_TIME ? "00:00" : samplingTime}
                         onChange={(e) => {
                             setSamplingTime(e.detail.value);
                         }}
@@ -218,6 +300,16 @@ export default function Index() {
                         <View className="picker">{samplingTime}</View>
                     </Picker>
                 </View>
+
+                <Button
+                    className="submit-button"
+                    type="primary"
+                    formType="submit"
+                    loading={isSubmitting}
+                    disabled={isSubmitting}
+                >
+                    保存
+                </Button>
             </Form>
         </View>
     );
