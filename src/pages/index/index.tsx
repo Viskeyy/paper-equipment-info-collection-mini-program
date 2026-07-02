@@ -11,13 +11,9 @@ type FormSubmitEvent = {
     };
 };
 type DeviceType = "diaper" | "sanitary";
-type Option<Value extends string = string> = {
+type Option<Value extends string | number = string> = {
     label: string;
     value: Value;
-};
-type SampleModelOption = {
-    label: string;
-    value: string | number;
 };
 
 const DEVICE_TYPE_OPTIONS: Option<DeviceType>[] = [
@@ -36,7 +32,7 @@ const DEVICE_MODEL_OPTIONS_BY_TYPE: Record<DeviceType, Option[]> = {
     ],
 };
 
-const SAMPLE_MODEL_OPTIONS_BY_TYPE: Record<DeviceType, SampleModelOption[]> = {
+const SAMPLE_MODEL_OPTIONS_BY_TYPE: Record<DeviceType, Option<string | number>[]> = {
     diaper: [
         { label: "NB-尿裤", value: "0" },
         { label: "S-尿裤", value: "1" },
@@ -104,25 +100,26 @@ const BASE_MEASUREMENT_FIELDS = [
 ];
 const DIAPER_EXTRA_MEASUREMENT_FIELDS = ["third_absorption_time_samples", "permeation_samples"];
 
-type MeasurementComponentProps = {
+type MeasurementGroupProps = {
     field: string;
     title: string;
 };
 
-function MeasurementComponent({ field, title }: MeasurementComponentProps) {
+function MeasurementGroup({ field, title }: MeasurementGroupProps) {
     const [values, setValues] = useState<string[]>(["0", "0", "0", "0", "0"]);
 
     return (
         <View className="measurements">
-            <Text>{title}</Text>
-            <View className="content-list">
-                {SAMPLE_PLACEHOLDERS.map((placeholder, index) => (
+            <Text className="measurement-title">{title}</Text>
+            {SAMPLE_PLACEHOLDERS.map((placeholder, index) => (
+                <View className="item" key={index}>
+                    <Text className="label">试样{index + 1}</Text>
                     <Input
-                        key={index}
                         name={`${field}_${index + 1}`}
                         className="content"
                         type="digit"
                         placeholder={placeholder}
+                        placeholderStyle="color: #999999"
                         value={values[index]}
                         onInput={(e) => {
                             const newValues = [...values];
@@ -130,20 +127,19 @@ function MeasurementComponent({ field, title }: MeasurementComponentProps) {
                             setValues(newValues);
                         }}
                     />
-                ))}
-            </View>
+                </View>
+            ))}
         </View>
     );
 }
 
-function resolveOptionValue<Value extends string | number>(
+function getOptionValue<Value extends string | number>(
     options: { label: string; value: Value }[],
-    formValue: string | number | undefined,
-    stateIndex: number | undefined,
+    index: string | number | undefined,
 ): Value | undefined {
-    const index = formValue === undefined ? stateIndex : Number(formValue);
-    if (typeof index !== "number") return undefined;
-    return options[index]?.value;
+    const n = Number(index);
+    if (Number.isNaN(n)) return undefined;
+    return options[n]?.value;
 }
 
 function getOptionLabel(options: { label: string }[], index: number | undefined, placeholder: string): string {
@@ -184,12 +180,6 @@ function collectMeasurementSamples(values: FormValues, field: string): number[] 
     });
 }
 
-function removeMeasurementFields(payload: FormattedFormValues, field: string): void {
-    for (let i = 1; i <= 5; i++) {
-        delete payload[`${field}_${i}`];
-    }
-}
-
 export default function Index() {
     const [deviceTypeIndex, setDeviceTypeIndex] = useState<number>();
     const [deviceModelIndex, setDeviceModelIndex] = useState<number>();
@@ -224,8 +214,6 @@ export default function Index() {
                 device_id?: string;
                 sample_number?: string;
             };
-
-            if (!parsed) return;
 
             if (parsed.device_type) {
                 const typeIdx = DEVICE_TYPE_OPTIONS.findIndex((o) => o.value === parsed.device_type);
@@ -264,28 +252,29 @@ export default function Index() {
     }, [sampleModelIndex, selectedDeviceType]);
 
     function formatFormValues(values: FormValues): FormattedFormValues {
-        const deviceTypeValue = resolveOptionValue(DEVICE_TYPE_OPTIONS, values.device_type, deviceTypeIndex);
-        const deviceModelValue = resolveOptionValue(deviceModelOptions, values.device_model, deviceModelIndex);
-        const sampleModelValue = resolveOptionValue(sampleModelOptions, values.sample_model, sampleModelIndex);
+        const deviceTypeValue = getOptionValue(DEVICE_TYPE_OPTIONS, values.device_type);
+        const deviceModelValue = getOptionValue(deviceModelOptions, values.device_model);
+        const sampleModelValue = getOptionValue(sampleModelOptions, values.sample_model);
 
         const finalSamplingDate = values.sampling_date ? String(values.sampling_date) : samplingDate;
         const finalSamplingTime = values.sampling_time ? String(values.sampling_time) : samplingTime;
 
         const measurementFields = getMeasurementFields(deviceTypeValue);
 
+        const { sampling_date, sampling_time, ...rest } = values;
         const payload: FormattedFormValues = {
-            ...values,
+            ...rest,
             device_type: deviceTypeValue,
             device_model: deviceModelValue,
             sample_model: sampleModelValue,
             sampling_at: getSamplingTimestamp(finalSamplingDate, finalSamplingTime),
         };
-        delete payload.sampling_date;
-        delete payload.sampling_time;
 
         measurementFields.forEach((field) => {
             payload[field] = collectMeasurementSamples(values, field);
-            removeMeasurementFields(payload, field);
+            for (let i = 1; i <= 5; i++) {
+                delete payload[`${field}_${i}`];
+            }
         });
 
         return payload;
@@ -369,7 +358,6 @@ export default function Index() {
                     <Text className="label">设备类型</Text>
                     <Picker
                         name="device_type"
-                        className="content"
                         mode="selector"
                         range={DEVICE_TYPE_OPTIONS}
                         rangeKey="label"
@@ -380,14 +368,16 @@ export default function Index() {
                             setSampleModelIndex(undefined);
                         }}
                     >
-                        <View className="picker">{selectedDeviceTypeLabel}</View>
+                        <View className={`picker${typeof deviceTypeIndex !== "number" ? " placeholder" : ""}`}>
+                            <Text className="picker-text">{selectedDeviceTypeLabel}</Text>
+                            <Text className="picker-arrow">▾</Text>
+                        </View>
                     </Picker>
                 </View>
                 <View className="item">
                     <Text className="label">设备型号</Text>
                     <Picker
                         name="device_model"
-                        className="content"
                         mode="selector"
                         range={deviceModelOptions}
                         rangeKey="label"
@@ -397,14 +387,16 @@ export default function Index() {
                             setDeviceModelIndex(Number(e.detail.value));
                         }}
                     >
-                        <View className="picker">{selectedDeviceModelLabel}</View>
+                        <View className={`picker${typeof deviceModelIndex !== "number" ? " placeholder" : ""}`}>
+                            <Text className="picker-text">{selectedDeviceModelLabel}</Text>
+                            <Text className="picker-arrow">▾</Text>
+                        </View>
                     </Picker>
                 </View>
                 <View className="item">
                     <Text className="label">样品型号</Text>
                     <Picker
                         name="sample_model"
-                        className="content"
                         mode="selector"
                         range={sampleModelOptions}
                         rangeKey="label"
@@ -414,7 +406,10 @@ export default function Index() {
                             setSampleModelIndex(Number(e.detail.value));
                         }}
                     >
-                        <View className="picker">{selectedSampleModelLabel}</View>
+                        <View className={`picker${typeof sampleModelIndex !== "number" ? " placeholder" : ""}`}>
+                            <Text className="picker-text">{selectedSampleModelLabel}</Text>
+                            <Text className="picker-arrow">▾</Text>
+                        </View>
                     </Picker>
                 </View>
                 <View className="item">
@@ -424,6 +419,7 @@ export default function Index() {
                         className="content"
                         type="text"
                         placeholder="请输入设备 ID"
+                        placeholderStyle="color: #999999"
                         value={deviceId}
                         onInput={(e) => setDeviceId(e.detail.value)}
                     />
@@ -435,6 +431,7 @@ export default function Index() {
                         className="content"
                         type="text"
                         placeholder="请输入样品编号"
+                        placeholderStyle="color: #999999"
                         value={sampleNumber}
                         onInput={(e) => setSampleNumber(e.detail.value)}
                     />
@@ -446,6 +443,7 @@ export default function Index() {
                         className="content"
                         type="number"
                         placeholder="请输入加液次数"
+                        placeholderStyle="color: #999999"
                         value={timesOfAddLiquid}
                         onInput={(e) => setTimesOfAddLiquid(e.detail.value)}
                     />
@@ -457,6 +455,7 @@ export default function Index() {
                         className="content"
                         type="digit"
                         placeholder="请输入加液量"
+                        placeholderStyle="color: #999999"
                         value={amountOfLiquid}
                         onInput={(e) => setAmountOfLiquid(e.detail.value)}
                     />
@@ -468,33 +467,36 @@ export default function Index() {
                         className="content"
                         type="digit"
                         placeholder="请输入保压时间"
+                        placeholderStyle="color: #999999"
                         value={holdingTime}
                         onInput={(e) => setHoldingTime(e.detail.value)}
                     />
                 </View>
 
-                <MeasurementComponent field="first_absorption_time_samples" title="一次吸收时间" />
-                <MeasurementComponent field="second_absorption_time_samples" title="二次吸收时间" />
+                <MeasurementGroup field="first_absorption_time_samples" title="一次吸收时间" />
+                <MeasurementGroup field="second_absorption_time_samples" title="二次吸收时间" />
                 {selectedDeviceType === "diaper" && (
                     <>
-                        <MeasurementComponent field="third_absorption_time_samples" title="三次吸收时间" />
-                        <MeasurementComponent field="permeation_samples" title="渗透量" />
+                        <MeasurementGroup field="third_absorption_time_samples" title="三次吸收时间" />
+                        <MeasurementGroup field="permeation_samples" title="渗透量" />
                     </>
                 )}
-                <MeasurementComponent field="back_seepage_samples" title="回渗量" />
+                <MeasurementGroup field="back_seepage_samples" title="回渗量" />
 
                 <View className="item">
                     <Text className="label">打印日期</Text>
                     <Picker
                         name="sampling_date"
-                        className="content"
                         mode="date"
                         value={samplingDate === PLACEHOLDER_DATE ? formatDate(new Date()) : samplingDate}
                         onChange={(e) => {
                             setSamplingDate(e.detail.value);
                         }}
                     >
-                        <View className="picker">{samplingDate}</View>
+                        <View className={`picker${samplingDate === PLACEHOLDER_DATE ? " placeholder" : ""}`}>
+                            <Text className="picker-text">{samplingDate}</Text>
+                            <Text className="picker-arrow">▾</Text>
+                        </View>
                     </Picker>
                 </View>
 
@@ -502,14 +504,16 @@ export default function Index() {
                     <Text className="label">打印时间</Text>
                     <Picker
                         name="sampling_time"
-                        className="content"
                         mode="time"
                         value={samplingTime === PLACEHOLDER_TIME ? "00:00" : samplingTime}
                         onChange={(e) => {
                             setSamplingTime(e.detail.value);
                         }}
                     >
-                        <View className="picker">{samplingTime}</View>
+                        <View className={`picker${samplingTime === PLACEHOLDER_TIME ? " placeholder" : ""}`}>
+                            <Text className="picker-text">{samplingTime}</Text>
+                            <Text className="picker-arrow">▾</Text>
+                        </View>
                     </Picker>
                 </View>
 

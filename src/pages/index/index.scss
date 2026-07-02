@@ -11,23 +11,46 @@ page {
     .measurements {
         display: grid;
         align-items: center;
-        margin: 0.5rem 0;
+        margin: 0.75rem 0;
 
         grid-template-columns: 1fr 2fr;
         gap: 1rem;
 
-        .content {
-            width: 100%;
+        .content,
+        .picker {
+            padding: 0.25rem 0.5rem;
+            width: 90%;
+            border: 1px solid #dcdee2;
+            border-radius: 0.25rem;
+        }
+
+        .picker {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            .picker-text {
+                color: #323233;
+            }
+
+            .picker-arrow {
+                margin-left: 0.5rem;
+                color: #c0c4cc;
+            }
+
+            &.placeholder .picker-text {
+                color: #999999;
+            }
         }
     }
 
     .measurements {
-        align-items: start;
+        display: block;
 
-        .content-list {
-            display: grid;
-
-            gap: 0.5rem;
+        .measurement-title {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #808080;
         }
     }
 
