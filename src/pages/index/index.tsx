@@ -113,18 +113,18 @@ function MeasurementComponent({ field, title }: MeasurementComponentProps) {
     const [values, setValues] = useState<string[]>(["0", "0", "0", "0", "0"]);
 
     return (
-        <View className='measurements'>
+        <View className="measurements">
             <Text>{title}</Text>
-            <View className='content-list'>
+            <View className="content-list">
                 {SAMPLE_PLACEHOLDERS.map((placeholder, index) => (
                     <Input
-                      key={index}
-                      name={`${field}_${index + 1}`}
-                      className='content'
-                      type='digit'
-                      placeholder={placeholder}
-                      value={values[index]}
-                      onInput={(e) => {
+                        key={index}
+                        name={`${field}_${index + 1}`}
+                        className="content"
+                        type="digit"
+                        placeholder={placeholder}
+                        value={values[index]}
+                        onInput={(e) => {
                             const newValues = [...values];
                             newValues[index] = e.detail.value;
                             setValues(newValues);
@@ -331,6 +331,7 @@ export default function Index() {
         try {
             const response = await Taro.request({
                 url: "https://zaozhi-data-api.iot.fit/ingest",
+                timeout: 10000,
                 method: "POST",
                 header: {
                     "content-type": "application/json",
@@ -362,162 +363,162 @@ export default function Index() {
     }
 
     return (
-        <View className='container'>
+        <View className="container">
             <Form onSubmit={handleSubmit}>
-                <View className='item'>
-                    <Text className='label'>设备类型</Text>
+                <View className="item">
+                    <Text className="label">设备类型</Text>
                     <Picker
-                      name='device_type'
-                      className='content'
-                      mode='selector'
-                      range={DEVICE_TYPE_OPTIONS}
-                      rangeKey='label'
-                      value={deviceTypeIndex}
-                      onChange={(e) => {
+                        name="device_type"
+                        className="content"
+                        mode="selector"
+                        range={DEVICE_TYPE_OPTIONS}
+                        rangeKey="label"
+                        value={deviceTypeIndex}
+                        onChange={(e) => {
                             setDeviceTypeIndex(Number(e.detail.value));
                             setDeviceModelIndex(undefined);
                             setSampleModelIndex(undefined);
                         }}
                     >
-                        <View className='picker'>{selectedDeviceTypeLabel}</View>
+                        <View className="picker">{selectedDeviceTypeLabel}</View>
                     </Picker>
                 </View>
-                <View className='item'>
-                    <Text className='label'>设备型号</Text>
+                <View className="item">
+                    <Text className="label">设备型号</Text>
                     <Picker
-                      name='device_model'
-                      className='content'
-                      mode='selector'
-                      range={deviceModelOptions}
-                      rangeKey='label'
-                      value={deviceModelIndex}
-                      disabled={deviceModelOptions.length === 0}
-                      onChange={(e) => {
+                        name="device_model"
+                        className="content"
+                        mode="selector"
+                        range={deviceModelOptions}
+                        rangeKey="label"
+                        value={deviceModelIndex}
+                        disabled={deviceModelOptions.length === 0}
+                        onChange={(e) => {
                             setDeviceModelIndex(Number(e.detail.value));
                         }}
                     >
-                        <View className='picker'>{selectedDeviceModelLabel}</View>
+                        <View className="picker">{selectedDeviceModelLabel}</View>
                     </Picker>
                 </View>
-                <View className='item'>
-                    <Text className='label'>样品型号</Text>
+                <View className="item">
+                    <Text className="label">样品型号</Text>
                     <Picker
-                      name='sample_model'
-                      className='content'
-                      mode='selector'
-                      range={sampleModelOptions}
-                      rangeKey='label'
-                      value={sampleModelIndex}
-                      disabled={sampleModelOptions.length === 0}
-                      onChange={(e) => {
+                        name="sample_model"
+                        className="content"
+                        mode="selector"
+                        range={sampleModelOptions}
+                        rangeKey="label"
+                        value={sampleModelIndex}
+                        disabled={sampleModelOptions.length === 0}
+                        onChange={(e) => {
                             setSampleModelIndex(Number(e.detail.value));
                         }}
                     >
-                        <View className='picker'>{selectedSampleModelLabel}</View>
+                        <View className="picker">{selectedSampleModelLabel}</View>
                     </Picker>
                 </View>
-                <View className='item'>
-                    <Text className='label'>设备 ID</Text>
+                <View className="item">
+                    <Text className="label">设备 ID</Text>
                     <Input
-                      name='device_id'
-                      className='content'
-                      type='text'
-                      placeholder='请输入设备 ID'
-                      value={deviceId}
-                      onInput={(e) => setDeviceId(e.detail.value)}
+                        name="device_id"
+                        className="content"
+                        type="text"
+                        placeholder="请输入设备 ID"
+                        value={deviceId}
+                        onInput={(e) => setDeviceId(e.detail.value)}
                     />
                 </View>
-                <View className='item'>
-                    <Text className='label'>样品编号</Text>
+                <View className="item">
+                    <Text className="label">样品编号</Text>
                     <Input
-                      name='sample_number'
-                      className='content'
-                      type='text'
-                      placeholder='请输入样品编号'
-                      value={sampleNumber}
-                      onInput={(e) => setSampleNumber(e.detail.value)}
+                        name="sample_number"
+                        className="content"
+                        type="text"
+                        placeholder="请输入样品编号"
+                        value={sampleNumber}
+                        onInput={(e) => setSampleNumber(e.detail.value)}
                     />
                 </View>
-                <View className='item'>
-                    <Text className='label'>加液次数</Text>
+                <View className="item">
+                    <Text className="label">加液次数</Text>
                     <Input
-                      name='times_of_add_liquid'
-                      className='content'
-                      type='number'
-                      placeholder='请输入加液次数'
-                      value={timesOfAddLiquid}
-                      onInput={(e) => setTimesOfAddLiquid(e.detail.value)}
+                        name="times_of_add_liquid"
+                        className="content"
+                        type="number"
+                        placeholder="请输入加液次数"
+                        value={timesOfAddLiquid}
+                        onInput={(e) => setTimesOfAddLiquid(e.detail.value)}
                     />
                 </View>
-                <View className='item'>
-                    <Text className='label'>加液量</Text>
+                <View className="item">
+                    <Text className="label">加液量</Text>
                     <Input
-                      name='amount_of_liquid'
-                      className='content'
-                      type='digit'
-                      placeholder='请输入加液量'
-                      value={amountOfLiquid}
-                      onInput={(e) => setAmountOfLiquid(e.detail.value)}
+                        name="amount_of_liquid"
+                        className="content"
+                        type="digit"
+                        placeholder="请输入加液量"
+                        value={amountOfLiquid}
+                        onInput={(e) => setAmountOfLiquid(e.detail.value)}
                     />
                 </View>
-                <View className='item'>
-                    <Text className='label'>保压时间</Text>
+                <View className="item">
+                    <Text className="label">保压时间</Text>
                     <Input
-                      name='holding_time'
-                      className='content'
-                      type='digit'
-                      placeholder='请输入保压时间'
-                      value={holdingTime}
-                      onInput={(e) => setHoldingTime(e.detail.value)}
+                        name="holding_time"
+                        className="content"
+                        type="digit"
+                        placeholder="请输入保压时间"
+                        value={holdingTime}
+                        onInput={(e) => setHoldingTime(e.detail.value)}
                     />
                 </View>
 
-                <MeasurementComponent field='first_absorption_time_samples' title='一次吸收时间' />
-                <MeasurementComponent field='second_absorption_time_samples' title='二次吸收时间' />
+                <MeasurementComponent field="first_absorption_time_samples" title="一次吸收时间" />
+                <MeasurementComponent field="second_absorption_time_samples" title="二次吸收时间" />
                 {selectedDeviceType === "diaper" && (
                     <>
-                        <MeasurementComponent field='third_absorption_time_samples' title='三次吸收时间' />
-                        <MeasurementComponent field='permeation_samples' title='渗透量' />
+                        <MeasurementComponent field="third_absorption_time_samples" title="三次吸收时间" />
+                        <MeasurementComponent field="permeation_samples" title="渗透量" />
                     </>
                 )}
-                <MeasurementComponent field='back_seepage_samples' title='回渗量' />
+                <MeasurementComponent field="back_seepage_samples" title="回渗量" />
 
-                <View className='item'>
-                    <Text className='label'>打印日期</Text>
+                <View className="item">
+                    <Text className="label">打印日期</Text>
                     <Picker
-                      name='sampling_date'
-                      className='content'
-                      mode='date'
-                      value={samplingDate === PLACEHOLDER_DATE ? formatDate(new Date()) : samplingDate}
-                      onChange={(e) => {
+                        name="sampling_date"
+                        className="content"
+                        mode="date"
+                        value={samplingDate === PLACEHOLDER_DATE ? formatDate(new Date()) : samplingDate}
+                        onChange={(e) => {
                             setSamplingDate(e.detail.value);
                         }}
                     >
-                        <View className='picker'>{samplingDate}</View>
+                        <View className="picker">{samplingDate}</View>
                     </Picker>
                 </View>
 
-                <View className='item'>
-                    <Text className='label'>打印时间</Text>
+                <View className="item">
+                    <Text className="label">打印时间</Text>
                     <Picker
-                      name='sampling_time'
-                      className='content'
-                      mode='time'
-                      value={samplingTime === PLACEHOLDER_TIME ? "00:00" : samplingTime}
-                      onChange={(e) => {
+                        name="sampling_time"
+                        className="content"
+                        mode="time"
+                        value={samplingTime === PLACEHOLDER_TIME ? "00:00" : samplingTime}
+                        onChange={(e) => {
                             setSamplingTime(e.detail.value);
                         }}
                     >
-                        <View className='picker'>{samplingTime}</View>
+                        <View className="picker">{samplingTime}</View>
                     </Picker>
                 </View>
 
                 <Button
-                  className='submit-button'
-                  type='primary'
-                  formType='submit'
-                  loading={isSubmitting}
-                  disabled={isSubmitting}
+                    className="submit-button"
+                    type="primary"
+                    formType="submit"
+                    loading={isSubmitting}
+                    disabled={isSubmitting}
                 >
                     保存
                 </Button>
