@@ -1,3 +1,4 @@
 export default definePageConfig({
-    navigationBarTitleText: "设备信息采集",
+    navigationBarTitleText: "实验室数据采集系统 (SLS)",
+    disableScroll: true,
 });
