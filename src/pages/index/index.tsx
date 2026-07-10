@@ -11,9 +11,9 @@ type FormSubmitEvent = {
 };
 
 const USERPROFILE = [
-    { username: "admin", password: "admin" },
-    { username: "user", password: "user" },
-    { username: "customer", password: "customer" },
+    { username: "admin", fullname: "admin", password: "admin@2026" },
+    { username: "15931583252", fullname: "张建坡", password: "zhangjianpo@2026" },
+    { username: "13699230665", fullname: "丁源", password: "dingyuan@2026" },
 ];
 
 const EXPIRE_TIME = 3 * 24 * 60 * 60 * 1000;
@@ -23,14 +23,15 @@ export default function Index() {
         const { username, password } = event.detail.value ?? {};
         const nameStr = String(username ?? "").trim();
         const pwdStr = String(password ?? "").trim();
-        const matched = USERPROFILE.some((u) => u.username === nameStr && u.password === pwdStr);
+        const matched = USERPROFILE.find((u) => u.username === nameStr && u.password === pwdStr);
         if (matched) {
             Taro.showToast({ title: "登录成功", icon: "success", duration: 750 });
-            Taro.setStorageSync("username", nameStr);
+            Taro.setStorageSync("fullname", matched.fullname);
             Taro.setStorageSync("expire", Date.now() + EXPIRE_TIME);
+
             setTimeout(() => {
                 Taro.redirectTo({ url: "/pages/collection/index" });
-            }, 1500);
+            }, 900);
         } else {
             Taro.showToast({ title: "用户名或密码错误", icon: "none" });
         }
@@ -38,11 +39,10 @@ export default function Index() {
 
     useEffect(() => {
         const expire = Taro.getStorageSync("expire");
-        const username = Taro.getStorageSync("username");
-        if (expire && username && Date.now() < expire) {
+        if (expire && Date.now() < expire) {
             Taro.redirectTo({ url: "/pages/collection/index" });
         } else {
-            Taro.removeStorageSync("username");
+            Taro.removeStorageSync("fullname");
             Taro.removeStorageSync("expire");
         }
     }, []);

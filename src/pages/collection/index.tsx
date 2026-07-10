@@ -88,7 +88,7 @@ const DEFAULT_METADATA = {
     source_ip: "manually_entered_mini_program",
     project_name: "default",
     laboratory: "第一实验室",
-    tester: "测试员一",
+    tester: Taro.getStorageSync("fullname") || "未知用户",
 };
 
 const LAST_FORM_DATA_STORAGE_KEY = "equipment-info-collection:last-form-data";
