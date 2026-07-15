@@ -8,16 +8,25 @@
     justify-content: center;
     width: 100vw;
     height: 100vh;
+    background-image: url(../../asset/image/login.png);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
 
     .card {
-        padding: 1rem;
-        border: 1px solid #ccc;
-        border-radius: 0.5rem;
-
+        width: 90%;
+        color: white;
         .title {
-            margin-bottom: 1.25rem;
+            margin-bottom: 2rem;
             text-align: center;
-            font-size: 1.25rem;
+
+            .first {
+                font-weight: 500;
+                font-size: 1.75rem;
+            }
+            .second {
+                font-size: 2rem;
+            }
         }
 
         .form {
@@ -25,25 +34,27 @@
             flex-direction: column;
             justify-content: center;
 
-            gap: 0.75rem;
+            gap: 1.25rem;
 
             .item {
                 display: flex;
                 align-items: center;
                 justify-content: center;
+                padding: 0.5rem;
+                border-radius: 0.25rem;
+                background-color: white;
 
-                gap: 0.75rem;
+                gap: 0.5rem;
 
-                .label {
-                    width: 5rem;
-                    text-align: right;
-                    font-size: 1rem;
+                .input-prefix {
+                    width: 1rem;
+                    height: 1rem;
                 }
 
                 .input {
-                    padding: 0.5rem;
-                    border: 1px solid #ccc;
-                    border-radius: 0.5rem;
+                    padding: 0.5rem 0;
+                    width: 100%;
+                    color: black;
                     font-size: 1.25rem;
                 }
             }

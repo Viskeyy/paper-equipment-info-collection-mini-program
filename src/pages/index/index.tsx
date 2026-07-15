@@ -1,7 +1,9 @@
-import { Form, Input, Text, View, Button } from "@tarojs/components";
+import { Button, Form, Image, Input, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
-import "./index.scss";
 import { useEffect } from "react";
+import "./index.scss";
+import UserIcon from "../../asset/icon/user.svg";
+import PasswordIcon from "../../asset/icon/password.svg";
 
 type FormValues = Record<string, string | number | undefined>;
 type FormSubmitEvent = {
@@ -16,7 +18,7 @@ const USERPROFILE = [
     { username: "13699230665", fullname: "丁源", password: "dingyuan@2026" },
 ];
 
-const EXPIRE_TIME = 3 * 24 * 60 * 60 * 1000;
+const EXPIRE_TIME = 1 * 24 * 60 * 60 * 1000;
 
 export default function Index() {
     const handleSubmit = (event: FormSubmitEvent) => {
@@ -50,19 +52,22 @@ export default function Index() {
     return (
         <View className="index">
             <View className="card">
-                <View className="title">造纸院设备中心实验室数据采集系统</View>
+                <View className="title">
+                    <View className="first">「造纸院设备中心」</View>
+                    <View className="second">实验室数据采集系统</View>
+                </View>
                 <Form onSubmit={handleSubmit}>
                     <View className="form">
                         <View className="item">
-                            <Text className="label">用户名:</Text>
+                            <Image className="input-prefix" src={UserIcon} />
                             <Input className="input" name="username" placeholder="请输入用户名" />
                         </View>
                         <View className="item">
-                            <Text className="label">密码:</Text>
+                            <Image className="input-prefix" src={PasswordIcon} />
                             <Input className="input" name="password" placeholder="请输入密码" password />
                         </View>
                     </View>
-                    <Button className="footer" size="mini" formType="submit">
+                    <Button className="footer" formType="submit">
                         登录
                     </Button>
                 </Form>
