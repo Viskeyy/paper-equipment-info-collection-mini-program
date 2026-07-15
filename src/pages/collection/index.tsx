@@ -1,110 +1,33 @@
-import { View, Text, Form, Input, Picker, Button } from "@tarojs/components";
-import Taro from "@tarojs/taro";
 import { useEffect, useState } from "react";
+import { Button, Form, Input, Picker, Text, View } from "@tarojs/components";
+import Taro from "@tarojs/taro";
 import "./index.scss";
-
-type FormValues = Record<string, string | number | undefined>;
-type FormattedFormValues = Record<string, string | number | number[] | undefined>;
-type FormSubmitEvent = {
-    detail: {
-        value?: FormValues;
-    };
-};
-type DeviceType = "diaper" | "sanitary";
-type Option<Value extends string | number = string> = {
-    label: string;
-    value: Value;
-};
-
-const DEVICE_TYPE_OPTIONS: Option<DeviceType>[] = [
-    { label: "纸尿裤吸收性能测试仪", value: "diaper" },
-    { label: "卫生巾吸收性能测试仪", value: "sanitary" },
-];
-
-const DEVICE_MODEL_OPTIONS_BY_TYPE: Record<DeviceType, Option[]> = {
-    diaper: [
-        { label: "T 025A", value: "T 025A" },
-        { label: "T 025B", value: "T 025B" },
-        { label: "T 025C", value: "T 025C" },
-    ],
-    sanitary: [
-        { label: "T 017A", value: "T 017A" },
-        { label: "T 017B", value: "T 017B" },
-        { label: "T 017C", value: "T 017C" },
-    ],
-};
-
-const SAMPLE_MODEL_OPTIONS_BY_TYPE: Record<DeviceType, Option<string | number>[]> = {
-    diaper: [
-        { label: "NB-尿裤", value: "0" },
-        { label: "S-尿裤", value: "1" },
-        { label: "M-尿裤", value: "2" },
-        { label: "L-尿裤", value: "3" },
-        { label: "XL-尿裤", value: "4" },
-        { label: "XXL-尿裤", value: "5" },
-        { label: "成人中度-尿裤", value: "6" },
-        { label: "成人重度-尿裤", value: "7" },
-        { label: "NB-尿片", value: "8" },
-        { label: "S-尿片", value: "9" },
-        { label: "M-尿片", value: "10" },
-        { label: "L-尿片", value: "11" },
-        { label: "XL-尿片", value: "12" },
-        { label: "XXL-尿片", value: "13" },
-        { label: "成人中度-尿片", value: "14" },
-        { label: "成人重度-尿片", value: "15" },
-    ],
-    sanitary: [
-        { label: "卫生巾", value: 0 },
-        { label: "卫生裤", value: 1 },
-    ],
-};
-
-const DIAPER_SAMPLE_MODEL_LIQUID_AMOUNT_MAP: Record<string, number> = {
-    "0": 40,
-    "1": 40,
-    "2": 60,
-    "3": 80,
-    "4": 80,
-    "5": 80,
-    "6": 100,
-    "7": 150,
-    "8": 30,
-    "9": 30,
-    "10": 40,
-    "11": 50,
-    "12": 50,
-    "13": 50,
-    "14": 70,
-    "15": 100,
-};
-
-const PLACEHOLDER_DATE = "请选择打印日期";
-const PLACEHOLDER_TIME = "请选择打印时间";
-const PLACEHOLDER_DEVICE_TYPE = "请选择设备类型";
-const PLACEHOLDER_DEVICE_MODEL = "请选择设备型号";
-const PLACEHOLDER_SAMPLE_MODEL = "请选择样品型号";
-
-const DEFAULT_METADATA = {
-    source_ip: "manually_entered_mini_program",
-    project_name: "default",
-    laboratory: "第一实验室",
-    tester: Taro.getStorageSync("fullname") || "未知用户",
-};
-
-const LAST_FORM_DATA_STORAGE_KEY = "equipment-info-collection:last-form-data";
-
-const BASE_MEASUREMENT_FIELDS = [
-    "first_absorption_time_samples",
-    "second_absorption_time_samples",
-    "back_seepage_samples",
-];
-const DIAPER_EXTRA_MEASUREMENT_FIELDS = ["third_absorption_time_samples", "permeation_samples"];
-
-type MeasurementGroupProps = {
-    field: string;
-    title: string;
-    unit: string;
-};
+import {
+    type DeviceType,
+    type FormPickerProps,
+    type FormSubmitEvent,
+    type FormValues,
+    type FormattedFormValues,
+    type MeasurementGroupProps,
+    DEFAULT_METADATA,
+    DEVICE_MODEL_OPTIONS_BY_TYPE,
+    DEVICE_TYPE_OPTIONS,
+    DIAPER_SAMPLE_MODEL_LIQUID_AMOUNT_MAP,
+    LAST_FORM_DATA_STORAGE_KEY,
+    PLACEHOLDER_DATE,
+    PLACEHOLDER_DEVICE_MODEL,
+    PLACEHOLDER_DEVICE_TYPE,
+    PLACEHOLDER_SAMPLE_MODEL,
+    PLACEHOLDER_TIME,
+    SAMPLE_MODEL_OPTIONS_BY_TYPE,
+    collectMeasurementSamples,
+    formatDate,
+    formatNumericInput,
+    getMeasurementFields,
+    getOptionLabel,
+    getOptionValue,
+    getSamplingTimestamp,
+} from "./constant";
 
 function MeasurementGroup({ field, title, unit }: MeasurementGroupProps) {
     const [values, setValues] = useState<string[]>(["0", "0", "0", "0", "0"]);
@@ -135,62 +58,6 @@ function MeasurementGroup({ field, title, unit }: MeasurementGroupProps) {
         </>
     );
 }
-
-function formatNumericInput(value: string): string {
-    if (value === "") return "";
-    const stripped = value.replace(/^0+/, "");
-    if (stripped === "") return "0";
-    if (stripped.startsWith(".")) return "0" + stripped;
-    return stripped;
-}
-
-function getOptionValue<Value extends string | number>(
-    options: { label: string; value: Value }[],
-    index: string | number | undefined,
-): Value | undefined {
-    const n = Number(index);
-    if (Number.isNaN(n)) return undefined;
-    return options[n]?.value;
-}
-
-function getOptionLabel(options: { label: string }[], index: number | undefined, placeholder: string): string {
-    if (typeof index !== "number") return placeholder;
-    return options[index]?.label ?? placeholder;
-}
-
-function getMeasurementFields(deviceType: string | number | undefined): string[] {
-    return deviceType === "diaper"
-        ? [...BASE_MEASUREMENT_FIELDS, ...DIAPER_EXTRA_MEASUREMENT_FIELDS]
-        : [...BASE_MEASUREMENT_FIELDS];
-}
-
-function formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-}
-
-function getSamplingTimestamp(date: string, time: string): string | undefined {
-    return date !== PLACEHOLDER_DATE && time !== PLACEHOLDER_TIME ? `${date}T${time}:00` : undefined;
-}
-
-function collectMeasurementSamples(values: FormValues, field: string): number[] {
-    return Array.from({ length: 5 }, (_, index) => {
-        const sampleKey = `${field}_${index + 1}`;
-        return Number(values[sampleKey] || 0);
-    });
-}
-
-type FormPickerProps = {
-    label: string;
-    name: string;
-    range: Option<string | number>[];
-    selectedIndex: number | undefined;
-    displayLabel: string;
-    onChange: (index: number) => void;
-    disabled?: boolean;
-};
 
 function FormPicker({ label, name, range, selectedIndex, displayLabel, onChange, disabled }: FormPickerProps) {
     return (
@@ -273,16 +140,20 @@ export default function Collection() {
     }, []);
 
     useEffect(() => {
-        if (selectedDeviceType !== "diaper") return;
-        if (typeof sampleModelIndex !== "number") return;
-
-        const sampleModelValue = SAMPLE_MODEL_OPTIONS_BY_TYPE.diaper[sampleModelIndex]?.value;
-        if (sampleModelValue === undefined) return;
-
-        const defaultAmount = DIAPER_SAMPLE_MODEL_LIQUID_AMOUNT_MAP[String(sampleModelValue)];
-        if (defaultAmount === undefined) return;
-
-        setAmountOfLiquid(String(defaultAmount));
+        if (selectedDeviceType === "diaper") {
+            if (typeof sampleModelIndex !== "number") return;
+            const sampleModelValue = SAMPLE_MODEL_OPTIONS_BY_TYPE.diaper[sampleModelIndex]?.value;
+            if (sampleModelValue === undefined) return;
+            const defaultAmount = DIAPER_SAMPLE_MODEL_LIQUID_AMOUNT_MAP[String(sampleModelValue)];
+            if (defaultAmount === undefined) return;
+            setAmountOfLiquid(String(defaultAmount));
+            return;
+        }
+        if (selectedDeviceType === "sanitary") {
+            setAmountOfLiquid("5");
+            return;
+        }
+        setAmountOfLiquid("0");
     }, [sampleModelIndex, selectedDeviceType]);
 
     function formatFormValues(values: FormValues): FormattedFormValues {
@@ -385,9 +256,33 @@ export default function Collection() {
         }
     }
 
+    function handleLogout() {
+        Taro.showModal({
+            title: "退出登录",
+            content: "确定要退出当前账号吗?",
+            confirmText: "确定",
+            cancelText: "取消",
+            confirmColor: "#1677ff",
+            success: (res) => {
+                if (res.confirm) {
+                    Taro.removeStorageSync("fullname");
+                    Taro.removeStorageSync("expire");
+                    Taro.redirectTo({ url: "/pages/index/index" });
+                }
+            },
+        });
+    }
+
     return (
         <View className="container">
             <Form onSubmit={handleSubmit}>
+                <View className="info-col">
+                    <View className="label">填报人</View>
+                    <View className="name">{Taro.getStorageSync("fullname") || ""}</View>
+                    <Button className="logout-button" size="mini" onClick={handleLogout}>
+                        退出登录
+                    </Button>
+                </View>
                 <FormPicker
                     label="设备名称"
                     name="device_type"
