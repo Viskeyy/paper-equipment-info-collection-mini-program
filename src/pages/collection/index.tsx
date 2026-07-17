@@ -277,11 +277,13 @@ export default function Collection() {
         <View className="container">
             <Form onSubmit={handleSubmit}>
                 <View className="info-col">
-                    <View className="label">填报人</View>
-                    <View className="name">{Taro.getStorageSync("fullname") || ""}</View>
-                    <Button className="logout-button" size="mini" onClick={handleLogout}>
-                        退出登录
-                    </Button>
+                    <View>填报人</View>
+                    <View className="info-content">
+                        <View>{Taro.getStorageSync("fullname") || ""}</View>
+                        <Button className="logout-button" onClick={handleLogout}>
+                            退出登录
+                        </Button>
+                    </View>
                 </View>
                 <FormPicker
                     label="设备名称"
