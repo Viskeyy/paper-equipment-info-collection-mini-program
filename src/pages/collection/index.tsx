@@ -140,6 +140,14 @@ export default function Collection() {
     }, []);
 
     useEffect(() => {
+        if (selectedDeviceType === "sanitary") {
+            setAmountOfLiquid("5");
+        } else {
+            setAmountOfLiquid("0");
+        }
+    }, [selectedDeviceType]);
+
+    useEffect(() => {
         if (selectedDeviceType === "diaper") {
             if (typeof sampleModelIndex !== "number") return;
             const sampleModelValue = SAMPLE_MODEL_OPTIONS_BY_TYPE.diaper[sampleModelIndex]?.value;
@@ -149,12 +157,7 @@ export default function Collection() {
             setAmountOfLiquid(String(defaultAmount));
             return;
         }
-        if (selectedDeviceType === "sanitary") {
-            setAmountOfLiquid("5");
-            return;
-        }
-        setAmountOfLiquid("0");
-    }, [sampleModelIndex, selectedDeviceType]);
+    }, [sampleModelIndex]);
 
     function formatFormValues(values: FormValues): FormattedFormValues {
         const deviceTypeValue = getOptionValue(DEVICE_TYPE_OPTIONS, values.device_type);
