@@ -14,8 +14,8 @@ export type Option<Value extends string | number = string> = {
 };
 
 export const DEVICE_TYPE_OPTIONS: Option<DeviceType>[] = [
-    { label: "纸尿裤吸收性能测试仪", value: "diaper" },
-    { label: "卫生巾吸收性能测试仪", value: "sanitary" },
+    { label: "纸尿裤吸收速度测试仪", value: "diaper" },
+    { label: "卫生巾吸收速度测试仪", value: "sanitary" },
 ];
 
 export const DEVICE_MODEL_OPTIONS_BY_TYPE: Record<DeviceType, Option[]> = {

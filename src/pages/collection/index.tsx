@@ -396,7 +396,7 @@ export default function Collection() {
                 <MeasurementGroup field="back_seepage_samples" title="回渗量" unit="g" />
 
                 <View className="item">
-                    <Text className="label">打印日期</Text>
+                    <Text className="label">上传日期</Text>
                     <Picker
                         name="sampling_date"
                         mode="date"
@@ -413,7 +413,7 @@ export default function Collection() {
                 </View>
 
                 <View className="item">
-                    <Text className="label">打印时间</Text>
+                    <Text className="label">上传时间</Text>
                     <Picker
                         name="sampling_time"
                         mode="time"
