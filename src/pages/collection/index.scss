@@ -6,6 +6,14 @@ page {
 .container {
     box-sizing: border-box;
 
+    .label {
+        &::after {
+            margin-left: 0.25rem;
+            color: #ff4d4f;
+            content: "*";
+        }
+    }
+
     .group-card {
         overflow: hidden;
         margin: 1rem 0;
