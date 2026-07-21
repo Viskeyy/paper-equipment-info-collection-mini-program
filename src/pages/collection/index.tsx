@@ -29,10 +29,10 @@ import {
     getSamplingTimestamp,
 } from "./constant";
 
-function MeasurementGroup({ field, title, unit }: MeasurementGroupProps) {
+function MeasurementGroup({ field, title, unit, isLast }: MeasurementGroupProps) {
     const [values, setValues] = useState<string[]>(["0", "0", "0", "0", "0"]);
     return (
-        <>
+        <View className="measurements">
             <Text className="measurement-title">{title}</Text>
             {Array.from({ length: 5 }, (_, index) => (
                 <View className="item" key={index}>
@@ -55,7 +55,9 @@ function MeasurementGroup({ field, title, unit }: MeasurementGroupProps) {
                     </View>
                 </View>
             ))}
-        </>
+
+            {isLast ? null : <View className="divider" />}
+        </View>
     );
 }
 
@@ -197,8 +199,8 @@ export default function Collection() {
         if (!timesOfAddLiquid) return "请输入加液次数";
         if (!amountOfLiquid) return "请输入加液量";
         if (!holdingTime) return "请输入保压时间";
-        if (samplingDate === PLACEHOLDER_DATE) return "请选择打印日期";
-        if (samplingTime === PLACEHOLDER_TIME) return "请选择打印时间";
+        if (samplingDate === PLACEHOLDER_DATE) return "请选择上传日期";
+        if (samplingTime === PLACEHOLDER_TIME) return "请选择上传时间";
 
         const measurementFields = getMeasurementFields(selectedDeviceType);
 
@@ -288,145 +290,173 @@ export default function Collection() {
                         </Button>
                     </View>
                 </View>
-                <FormPicker
-                    label="设备名称"
-                    name="device_type"
-                    range={DEVICE_TYPE_OPTIONS}
-                    selectedIndex={deviceTypeIndex}
-                    displayLabel={selectedDeviceTypeLabel}
-                    onChange={(idx) => {
-                        setDeviceTypeIndex(idx);
-                        setDeviceModelIndex(undefined);
-                        setSampleModelIndex(undefined);
-                    }}
-                />
-                <FormPicker
-                    label="设备型号"
-                    name="device_model"
-                    range={deviceModelOptions}
-                    selectedIndex={deviceModelIndex}
-                    displayLabel={selectedDeviceModelLabel}
-                    onChange={setDeviceModelIndex}
-                    disabled={deviceModelOptions.length === 0}
-                />
-                <FormPicker
-                    label="样品型号"
-                    name="sample_model"
-                    range={sampleModelOptions}
-                    selectedIndex={sampleModelIndex}
-                    displayLabel={selectedSampleModelLabel}
-                    onChange={setSampleModelIndex}
-                    disabled={sampleModelOptions.length === 0}
-                />
-                <View className="item">
-                    <Text className="label">设备 ID</Text>
-                    <Input
-                        name="device_id"
-                        className="content"
-                        type="text"
-                        placeholder="请输入设备 ID"
-                        placeholderStyle="color: #999999"
-                        value={deviceId}
-                        onInput={(e) => setDeviceId(e.detail.value)}
-                    />
-                </View>
-                <View className="item">
-                    <Text className="label">样品编号</Text>
-                    <Input
-                        name="sample_number"
-                        className="content"
-                        type="text"
-                        placeholder="请输入样品编号"
-                        placeholderStyle="color: #999999"
-                        value={sampleNumber}
-                        onInput={(e) => setSampleNumber(e.detail.value)}
-                    />
-                </View>
-                <View className="item">
-                    <Text className="label">加液次数</Text>
-                    <Input
-                        name="times_of_add_liquid"
-                        className="content"
-                        type="number"
-                        placeholder="请输入加液次数"
-                        placeholderStyle="color: #999999"
-                        value={timesOfAddLiquid}
-                        onInput={(e) => setTimesOfAddLiquid(formatNumericInput(e.detail.value))}
-                    />
-                </View>
-                <View className="item">
-                    <Text className="label">加液量</Text>
-                    <View className="input-wrapper">
-                        <Input
-                            name="amount_of_liquid"
-                            className="content"
-                            type="digit"
-                            placeholder="请输入加液量"
-                            placeholderStyle="color: #999999"
-                            value={amountOfLiquid}
-                            onInput={(e) => setAmountOfLiquid(formatNumericInput(e.detail.value))}
-                        />
-                        <Text className="suffix-unit">ml</Text>
+
+                <View className="group-card">
+                    <View className="section">
+                        <Text className="section-text">设备信息</Text>
                     </View>
-                </View>
-                <View className="item">
-                    <Text className="label">保压时间</Text>
-                    <View className="input-wrapper">
-                        <Input
-                            name="holding_time"
-                            className="content"
-                            type="digit"
-                            placeholder="请输入保压时间"
-                            placeholderStyle="color: #999999"
-                            value={holdingTime}
-                            onInput={(e) => setHoldingTime(formatNumericInput(e.detail.value))}
+
+                    <View className="content">
+                        <FormPicker
+                            label="设备名称"
+                            name="device_type"
+                            range={DEVICE_TYPE_OPTIONS}
+                            selectedIndex={deviceTypeIndex}
+                            displayLabel={selectedDeviceTypeLabel}
+                            onChange={(idx) => {
+                                setDeviceTypeIndex(idx);
+                                setDeviceModelIndex(undefined);
+                                setSampleModelIndex(undefined);
+                            }}
                         />
-                        <Text className="suffix-unit">s</Text>
+                        <FormPicker
+                            label="设备型号"
+                            name="device_model"
+                            range={deviceModelOptions}
+                            selectedIndex={deviceModelIndex}
+                            displayLabel={selectedDeviceModelLabel}
+                            onChange={setDeviceModelIndex}
+                            disabled={deviceModelOptions.length === 0}
+                        />
+                        <FormPicker
+                            label="样品型号"
+                            name="sample_model"
+                            range={sampleModelOptions}
+                            selectedIndex={sampleModelIndex}
+                            displayLabel={selectedSampleModelLabel}
+                            onChange={setSampleModelIndex}
+                            disabled={sampleModelOptions.length === 0}
+                        />
+                        <View className="item">
+                            <Text className="label">设备 ID</Text>
+                            <Input
+                                name="device_id"
+                                className="content"
+                                type="text"
+                                placeholder="请输入设备 ID"
+                                placeholderStyle="color: #999999"
+                                value={deviceId}
+                                onInput={(e) => setDeviceId(e.detail.value)}
+                            />
+                        </View>
                     </View>
                 </View>
 
-                <MeasurementGroup field="first_absorption_time_samples" title="第一次吸收速度" unit="s" />
-                <MeasurementGroup field="second_absorption_time_samples" title="第二次吸收速度" unit="s" />
-                {selectedDeviceType === "diaper" && (
-                    <>
-                        <MeasurementGroup field="third_absorption_time_samples" title="第三次吸收速度" unit="s" />
-                        <MeasurementGroup field="permeation_samples" title="渗透量" unit="g" />
-                    </>
-                )}
-                <MeasurementGroup field="back_seepage_samples" title="回渗量" unit="g" />
+                <View className="group-card">
+                    <View className="section">
+                        <Text className="section-text">样本信息与实验参数</Text>
+                    </View>
 
-                <View className="item">
-                    <Text className="label">上传日期</Text>
-                    <Picker
-                        name="sampling_date"
-                        mode="date"
-                        value={samplingDate === PLACEHOLDER_DATE ? formatDate(new Date()) : samplingDate}
-                        onChange={(e) => {
-                            setSamplingDate(e.detail.value);
-                        }}
-                    >
-                        <View className={`picker${samplingDate === PLACEHOLDER_DATE ? " placeholder" : ""}`}>
-                            <Text className="picker-text">{samplingDate}</Text>
-                            <Text className="picker-arrow">▾</Text>
+                    <View className="content">
+                        <View className="item">
+                            <Text className="label">样品编号</Text>
+                            <Input
+                                name="sample_number"
+                                className="content"
+                                type="text"
+                                placeholder="请输入样品编号"
+                                placeholderStyle="color: #999999"
+                                value={sampleNumber}
+                                onInput={(e) => setSampleNumber(e.detail.value)}
+                            />
                         </View>
-                    </Picker>
+                        <View className="item">
+                            <Text className="label">加液次数</Text>
+                            <Input
+                                name="times_of_add_liquid"
+                                className="content"
+                                type="number"
+                                placeholder="请输入加液次数"
+                                placeholderStyle="color: #999999"
+                                value={timesOfAddLiquid}
+                                onInput={(e) => setTimesOfAddLiquid(formatNumericInput(e.detail.value))}
+                            />
+                        </View>
+                        <View className="item">
+                            <Text className="label">加液量</Text>
+                            <View className="input-wrapper">
+                                <Input
+                                    name="amount_of_liquid"
+                                    className="content"
+                                    type="digit"
+                                    placeholder="请输入加液量"
+                                    placeholderStyle="color: #999999"
+                                    value={amountOfLiquid}
+                                    onInput={(e) => setAmountOfLiquid(formatNumericInput(e.detail.value))}
+                                />
+                                <Text className="suffix-unit">ml</Text>
+                            </View>
+                        </View>
+                        <View className="item">
+                            <Text className="label">保压时间</Text>
+                            <View className="input-wrapper">
+                                <Input
+                                    name="holding_time"
+                                    className="content"
+                                    type="digit"
+                                    placeholder="请输入保压时间"
+                                    placeholderStyle="color: #999999"
+                                    value={holdingTime}
+                                    onInput={(e) => setHoldingTime(formatNumericInput(e.detail.value))}
+                                />
+                                <Text className="suffix-unit">s</Text>
+                            </View>
+                        </View>
+                        <View className="item">
+                            <Text className="label">上传日期</Text>
+                            <Picker
+                                name="sampling_date"
+                                mode="date"
+                                value={samplingDate === PLACEHOLDER_DATE ? formatDate(new Date()) : samplingDate}
+                                onChange={(e) => {
+                                    setSamplingDate(e.detail.value);
+                                }}
+                            >
+                                <View className={`picker${samplingDate === PLACEHOLDER_DATE ? " placeholder" : ""}`}>
+                                    <Text className="picker-text">{samplingDate}</Text>
+                                    <Text className="picker-arrow">▾</Text>
+                                </View>
+                            </Picker>
+                        </View>
+                        <View className="item">
+                            <Text className="label">上传时间</Text>
+                            <Picker
+                                name="sampling_time"
+                                mode="time"
+                                value={samplingTime === PLACEHOLDER_TIME ? "00:00" : samplingTime}
+                                onChange={(e) => {
+                                    setSamplingTime(e.detail.value);
+                                }}
+                            >
+                                <View className={`picker${samplingTime === PLACEHOLDER_TIME ? " placeholder" : ""}`}>
+                                    <Text className="picker-text">{samplingTime}</Text>
+                                    <Text className="picker-arrow">▾</Text>
+                                </View>
+                            </Picker>
+                        </View>
+                    </View>
                 </View>
 
-                <View className="item">
-                    <Text className="label">上传时间</Text>
-                    <Picker
-                        name="sampling_time"
-                        mode="time"
-                        value={samplingTime === PLACEHOLDER_TIME ? "00:00" : samplingTime}
-                        onChange={(e) => {
-                            setSamplingTime(e.detail.value);
-                        }}
-                    >
-                        <View className={`picker${samplingTime === PLACEHOLDER_TIME ? " placeholder" : ""}`}>
-                            <Text className="picker-text">{samplingTime}</Text>
-                            <Text className="picker-arrow">▾</Text>
-                        </View>
-                    </Picker>
+                <View className="group-card">
+                    <View className="section">
+                        <Text className="section-text"> 检测结果</Text>
+                    </View>
+
+                    <View className="content">
+                        <MeasurementGroup field="first_absorption_time_samples" title="第一次吸收速度" unit="s" />
+                        <MeasurementGroup field="second_absorption_time_samples" title="第二次吸收速度" unit="s" />
+                        {selectedDeviceType === "diaper" && (
+                            <>
+                                <MeasurementGroup
+                                    field="third_absorption_time_samples"
+                                    title="第三次吸收速度"
+                                    unit="s"
+                                />
+                                <MeasurementGroup field="permeation_samples" title="渗漏量" unit="g" />
+                            </>
+                        )}
+                        <MeasurementGroup field="back_seepage_samples" title="回渗量" unit="g" isLast />
+                    </View>
                 </View>
 
                 <Button

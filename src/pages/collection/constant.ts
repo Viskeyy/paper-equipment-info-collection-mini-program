@@ -75,8 +75,8 @@ export const DIAPER_SAMPLE_MODEL_LIQUID_AMOUNT_MAP: Record<string, number> = {
     "15": 100,
 };
 
-export const PLACEHOLDER_DATE = "请选择打印日期";
-export const PLACEHOLDER_TIME = "请选择打印时间";
+export const PLACEHOLDER_DATE = "请选择上传日期";
+export const PLACEHOLDER_TIME = "请选择上传时间";
 export const PLACEHOLDER_DEVICE_TYPE = "请选择设备类型";
 export const PLACEHOLDER_DEVICE_MODEL = "请选择设备型号";
 export const PLACEHOLDER_SAMPLE_MODEL = "请选择样品型号";
@@ -101,6 +101,7 @@ export type MeasurementGroupProps = {
     field: string;
     title: string;
     unit: string;
+    isLast?: boolean;
 };
 
 export type FormPickerProps = {
