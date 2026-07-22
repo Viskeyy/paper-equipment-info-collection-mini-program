@@ -14,15 +14,14 @@ import {
     DEVICE_TYPE_OPTIONS,
     DIAPER_SAMPLE_MODEL_LIQUID_AMOUNT_MAP,
     LAST_FORM_DATA_STORAGE_KEY,
-    PLACEHOLDER_DATE,
     PLACEHOLDER_DEVICE_MODEL,
     PLACEHOLDER_DEVICE_TYPE,
     PLACEHOLDER_SAMPLE_MODEL,
-    PLACEHOLDER_TIME,
     SAMPLE_MODEL_OPTIONS_BY_TYPE,
     collectMeasurementSamples,
     formatDate,
     formatNumericInput,
+    formatTime,
     getMeasurementFields,
     getOptionLabel,
     getOptionValue,
@@ -87,8 +86,8 @@ export default function Collection() {
     const [deviceTypeIndex, setDeviceTypeIndex] = useState<number>();
     const [deviceModelIndex, setDeviceModelIndex] = useState<number>();
     const [sampleModelIndex, setSampleModelIndex] = useState<number>();
-    const [samplingDate, setSamplingDate] = useState(PLACEHOLDER_DATE);
-    const [samplingTime, setSamplingTime] = useState(PLACEHOLDER_TIME);
+    const [samplingDate, setSamplingDate] = useState(() => formatDate(new Date()));
+    const [samplingTime, setSamplingTime] = useState(() => formatTime(new Date()));
     const [deviceId, setDeviceId] = useState("");
     const [sampleNumber, setSampleNumber] = useState("");
     const [timesOfAddLiquid, setTimesOfAddLiquid] = useState("2");
@@ -199,8 +198,6 @@ export default function Collection() {
         if (!timesOfAddLiquid) return "请输入加液次数";
         if (!amountOfLiquid) return "请输入加液量";
         if (!holdingTime) return "请输入保压时间";
-        if (samplingDate === PLACEHOLDER_DATE) return "请选择上传日期";
-        if (samplingTime === PLACEHOLDER_TIME) return "请选择上传时间";
 
         const measurementFields = getMeasurementFields(selectedDeviceType);
 
@@ -407,12 +404,12 @@ export default function Collection() {
                             <Picker
                                 name="sampling_date"
                                 mode="date"
-                                value={samplingDate === PLACEHOLDER_DATE ? formatDate(new Date()) : samplingDate}
+                                value={samplingDate}
                                 onChange={(e) => {
                                     setSamplingDate(e.detail.value);
                                 }}
                             >
-                                <View className={`picker${samplingDate === PLACEHOLDER_DATE ? " placeholder" : ""}`}>
+                                <View className="picker">
                                     <Text className="picker-text">{samplingDate}</Text>
                                     <Text className="picker-arrow">▾</Text>
                                 </View>
@@ -423,12 +420,12 @@ export default function Collection() {
                             <Picker
                                 name="sampling_time"
                                 mode="time"
-                                value={samplingTime === PLACEHOLDER_TIME ? "00:00" : samplingTime}
+                                value={samplingTime}
                                 onChange={(e) => {
                                     setSamplingTime(e.detail.value);
                                 }}
                             >
-                                <View className={`picker${samplingTime === PLACEHOLDER_TIME ? " placeholder" : ""}`}>
+                                <View className="picker">
                                     <Text className="picker-text">{samplingTime}</Text>
                                     <Text className="picker-arrow">▾</Text>
                                 </View>
