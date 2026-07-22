@@ -75,8 +75,6 @@ export const DIAPER_SAMPLE_MODEL_LIQUID_AMOUNT_MAP: Record<string, number> = {
     "15": 100,
 };
 
-export const PLACEHOLDER_DATE = "请选择上传日期";
-export const PLACEHOLDER_TIME = "请选择上传时间";
 export const PLACEHOLDER_DEVICE_TYPE = "请选择设备类型";
 export const PLACEHOLDER_DEVICE_MODEL = "请选择设备型号";
 export const PLACEHOLDER_SAMPLE_MODEL = "请选择样品型号";
@@ -149,8 +147,14 @@ export function formatDate(date: Date): string {
     return `${year}-${month}-${day}`;
 }
 
-export function getSamplingTimestamp(date: string, time: string): string | undefined {
-    return date !== PLACEHOLDER_DATE && time !== PLACEHOLDER_TIME ? `${date}T${time}:00` : undefined;
+export function formatTime(date: Date): string {
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    return `${hours}:${minutes}`;
+}
+
+export function getSamplingTimestamp(date: string, time: string): string {
+    return `${date}T${time}:00`;
 }
 
 export function collectMeasurementSamples(values: FormValues, field: string): number[] {
