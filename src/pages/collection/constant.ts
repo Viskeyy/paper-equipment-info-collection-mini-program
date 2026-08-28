@@ -51,8 +51,8 @@ export const SAMPLE_MODEL_OPTIONS_BY_TYPE: Record<DeviceType, Option<string | nu
         { label: "成人重度-尿片", value: "15" },
     ],
     sanitary: [
-        { label: "卫生巾", value: 0 },
-        { label: "卫生裤", value: 1 },
+        { label: "卫生巾", value: '0' },
+        { label: "卫生裤", value: '1' },
     ],
 };
 
