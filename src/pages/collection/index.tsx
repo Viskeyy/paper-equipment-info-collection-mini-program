@@ -156,7 +156,6 @@ export default function Collection() {
             const defaultAmount = DIAPER_SAMPLE_MODEL_LIQUID_AMOUNT_MAP[String(sampleModelValue)];
             if (defaultAmount === undefined) return;
             setAmountOfLiquid(String(defaultAmount));
-            return;
         }
     }, [sampleModelIndex]);
 
